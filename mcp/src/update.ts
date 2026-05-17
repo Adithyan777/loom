@@ -20,7 +20,7 @@ import { applySignalDelta, maxDepth } from './mastery.js';
 const DepthSchema = z.enum(DEPTH_ORDER);
 
 const InputEpisode = z.object({
-  source: z.enum(['chat_chunk', 'document', 'onboarding', 'correction', 'manual']),
+  source: z.enum(['chat_chunk', 'document', 'onboarding', 'correction', 'manual', 'review']),
   title: z.string().optional(),
   summary: z.string().optional(),
   source_uri: z.string().optional(),

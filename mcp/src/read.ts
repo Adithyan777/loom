@@ -394,8 +394,15 @@ export interface GetUserSummaryResult {
   concept_count: number;
   by_depth: Record<Depth, number>;
   by_label: Record<string, number>;
-  top_mastery: Array<{ id: string; name: string; mastery: number; depth: Depth }>;
-  recent_concepts: Array<{ id: string; name: string; mastery: number; depth: Depth; last_reinforced: string }>;
+  top_mastery: Array<{ id: string; name: string; mastery: number; mastery_stored: number; depth: Depth }>;
+  recent_concepts: Array<{
+    id: string;
+    name: string;
+    mastery: number;
+    mastery_stored: number;
+    depth: Depth;
+    last_reinforced: string;
+  }>;
   recent_episodes: Array<{ id: string; ts: string; source: string; title: string | null }>;
   preferences: Record<string, { value: string; confidence: number }>;
 }
@@ -435,6 +442,7 @@ export async function getUserSummary(): Promise<GetUserSummaryResult> {
         id: r.get('id') as string,
         name: r.get('name') as string,
         mastery: decayedMastery(stored, last),
+        mastery_stored: stored,
         depth: (r.get('depth') as Depth) ?? 'NONE',
         last_reinforced: last,
       };

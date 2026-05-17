@@ -22,6 +22,7 @@ import {
   getSignals,
   GetSignalsInput,
 } from './primitives.js';
+import { auditGraph, AuditGraphInput } from './audit.js';
 
 const server = new McpServer({
   name: 'loom',
@@ -183,6 +184,30 @@ server.registerTool(
   }
 );
 
+// ---------- maintenance ----------
+
+server.registerTool(
+  'audit_graph',
+  {
+    title: 'Loom: audit graph health',
+    description: [
+      'Read-only graph health check. Runs five checks and returns prioritized findings:',
+      '- open_confusions: Confusion nodes with status=open',
+      '- stale_but_high: stored mastery >= 0.7 but decayed < 0.4 (knew well, forgotten)',
+      '- embedding_duplicates: concept pairs with cosine >= duplicate_threshold (default 0.92)',
+      '- orphans: concepts with no edges to other concepts (only Episode/Signal connections)',
+      '- empty_summaries: concepts with no user_summary',
+      '',
+      'Each finding includes count, top examples, and a suggested_fix string the caller can show to the user. Never writes.',
+    ].join('\n'),
+    inputSchema: AuditGraphInput.shape,
+  },
+  async (args) => {
+    const result = await auditGraph(args as AuditGraphInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
 async function shutdown(): Promise<void> {
   try {
     await closeDriver();
@@ -197,4 +222,4 @@ await initSchema(getDriver());
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error('[loom] MCP server connected on stdio (schema initialized, 9 tools)');
+console.error('[loom] MCP server connected on stdio (schema initialized, 10 tools)');
