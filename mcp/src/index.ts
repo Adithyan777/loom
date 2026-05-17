@@ -6,11 +6,29 @@ import { closeDriver, getDriver } from './neo4j.js';
 import { initSchema } from './schema.js';
 import { updateUserModel, UpdateUserModelInput } from './update.js';
 import { correctUserModel, CorrectUserModelInput } from './correct.js';
+import {
+  queryUserModel,
+  QueryUserModelInput,
+  getUserSummary,
+  GetUserSummaryInput,
+} from './read.js';
+import {
+  searchByTopic,
+  SearchByTopicInput,
+  getNode,
+  GetNodeInput,
+  getNeighbors,
+  GetNeighborsInput,
+  getSignals,
+  GetSignalsInput,
+} from './primitives.js';
 
 const server = new McpServer({
   name: 'loom',
   version: '0.1.0',
 });
+
+// ---------- diagnostics ----------
 
 server.registerTool(
   'ping',
@@ -25,6 +43,8 @@ server.registerTool(
     return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
   }
 );
+
+// ---------- write path ----------
 
 server.registerTool(
   'update_user_model',
@@ -70,6 +90,99 @@ server.registerTool(
   }
 );
 
+// ---------- read: convenience tools ----------
+
+server.registerTool(
+  'query_user_model',
+  {
+    title: 'Loom: query user model',
+    description: [
+      'Assembled user-context block for a topic (or array of topics). Combines vector search across ConceptKnown / Analogy / Confusion / MentalFrame plus 1–3 hop graph traversal from matched concepts.',
+      '',
+      'Returns: matched concepts (with decayed mastery + depth), related concepts (via traversal), analogies the user uses for nearby concepts, prior confusions, frames, preferences, and a deterministic summary string.',
+      '',
+      'Use this for the cheap one-shot read. For deep exploration, compose search_by_topic + get_node + get_neighbors + get_signals.',
+    ].join('\n'),
+    inputSchema: QueryUserModelInput.shape,
+  },
+  async (args) => {
+    const result = await queryUserModel(args as QueryUserModelInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
+server.registerTool(
+  'get_user_summary',
+  {
+    title: 'Loom: get user summary',
+    description:
+      'High-level snapshot of who this user is as a learner: concept counts by label and by depth, top-mastery concepts, most recently reinforced, recent episodes, and active preferences. Cheap call — useful for context-setting at the start of a session.',
+    inputSchema: GetUserSummaryInput.shape,
+  },
+  async () => {
+    const result = await getUserSummary();
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
+// ---------- read: exploration primitives ----------
+
+server.registerTool(
+  'search_by_topic',
+  {
+    title: 'Loom: search by topic (vector)',
+    description:
+      'Semantic search across embedded labels. Embeds the query, ranks nodes by cosine similarity. Optional labels filter scopes to a subset (e.g. ["Analogy"] to find only analogies near a concept).',
+    inputSchema: SearchByTopicInput.shape,
+  },
+  async (args) => {
+    const result = await searchByTopic(args as SearchByTopicInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
+server.registerTool(
+  'get_node',
+  {
+    title: 'Loom: get node by id',
+    description:
+      'Full node payload (with decayed mastery for Concepts) plus a summary of all incident edges (in and out). Use after search_by_topic or query_user_model when you need full detail on a single node.',
+    inputSchema: GetNodeInput.shape,
+  },
+  async (args) => {
+    const result = await getNode(args as GetNodeInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
+server.registerTool(
+  'get_neighbors',
+  {
+    title: 'Loom: get neighbors (graph traversal)',
+    description:
+      'Bounded traversal from a node, returning nodes and edges. Filter by edge_types (e.g. ["PREREQUISITE_OF","USES_ANALOGY"]), depth (1–4), and direction (in / out / both). Edges come back as {from_id, to_id, type} so structure is visible.',
+    inputSchema: GetNeighborsInput.shape,
+  },
+  async (args) => {
+    const result = await getNeighbors(args as GetNeighborsInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
+server.registerTool(
+  'get_signals',
+  {
+    title: 'Loom: get signals (audit trail)',
+    description:
+      'Why does the model think you know X? Returns the chronological list of signals (evidence + delta + depth observed + episode) that produced the current mastery / depth on a concept.',
+    inputSchema: GetSignalsInput.shape,
+  },
+  async (args) => {
+    const result = await getSignals(args as GetSignalsInput);
+    return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
 async function shutdown(): Promise<void> {
   try {
     await closeDriver();
@@ -80,9 +193,8 @@ async function shutdown(): Promise<void> {
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
-// Initialize schema before serving any tool — idempotent.
 await initSchema(getDriver());
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
-console.error('[loom] MCP server connected on stdio (schema initialized)');
+console.error('[loom] MCP server connected on stdio (schema initialized, 9 tools)');
