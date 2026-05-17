@@ -1,0 +1,17 @@
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: loom-neo4j
+    restart: unless-stopped
+    ports:
+      - "7474:7474"   # HTTP / Browser UI  → http://localhost:7474
+      - "7687:7687"   # Bolt protocol      → bolt://localhost:7687
+    environment:
+      NEO4J_AUTH: neo4j/loomdevpassword
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_apoc_export_file_enabled: "true"
+      NEO4J_apoc_import_file_enabled: "true"
+      NEO4J_dbms_security_procedures_unrestricted: "apoc.*"
+    volumes:
+      - ./data:/data
+      - ./logs:/logs

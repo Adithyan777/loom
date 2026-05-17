@@ -1,0 +1,5 @@
+{
+  "name": "loom",
+  "version": "0.1.0",
+  "description": "Personal user-model graph for Claude Code. Builds a model of what YOU know — your vocabulary, analogies, mental frames, and prior confusions — so explanations from the LLM land cleanly in your specific mind."
+}
