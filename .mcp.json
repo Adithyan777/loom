@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "loom": {
+      "command": "pnpm",
+      "args": ["dev"],
+      "cwd": "./mcp"
+    }
+  }
+}
