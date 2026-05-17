@@ -2,7 +2,7 @@ import neo4j, { Driver } from 'neo4j-driver';
 
 let driver: Driver | null = null;
 
-function getDriver(): Driver {
+export function getDriver(): Driver {
   if (driver) return driver;
   const uri = process.env.NEO4J_URI ?? 'bolt://localhost:7687';
   const user = process.env.NEO4J_USER ?? 'neo4j';

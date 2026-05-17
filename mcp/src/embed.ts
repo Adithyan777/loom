@@ -18,3 +18,10 @@ export async function embed(text: string, opts: EmbedOptions = {}): Promise<numb
   });
   return res.embeddings[0];
 }
+
+/** Normalized embedding text for a labelled node. Keeps embedding space consistent across calls. */
+export function embeddingText(label: string, parts: { name?: string; summary?: string; description?: string }): string {
+  const head = parts.name ?? parts.description ?? '';
+  const body = parts.summary ?? '';
+  return `[${label}] ${head}${body ? `\n${body}` : ''}`.trim();
+}
